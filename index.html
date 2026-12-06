@@ -380,6 +380,7 @@
 <footer>
   <span class="f-heart" aria-hidden="true">♥ ♥ ♥</span>
   bhut  dil se banaya hon please man jay tehreem katna time chaya la liya
+  <span id="visitCount" style="display:block;margin-top:8px;font-size:12px;opacity:.55"></span>
 </footer>
 
 <script>
@@ -389,12 +390,35 @@
   var gate=document.getElementById('lockGate'), card=document.getElementById('lockCard'),
       err=document.getElementById('lockErr'),
       inputs=Array.prototype.slice.call(document.querySelectorAll('#codeRow input'));
+  /* VISIT COUNTER — counts successful unlocks only, shared across devices
+     via the free Abacus counter API (no signup/key). Shows only a number,
+     never who visited. Same tab refresh does not count twice. If the API
+     is down, the page still works and the counter just stays blank. */
+  var visitEl=document.getElementById('visitCount');
+  function showVisits(n){ if(visitEl && typeof n==='number'){ visitEl.textContent='visits: '+n; } }
+  function readVisits(){
+    fetch('https://abacus.jasoncameron.dev/get/sorry-kohl-ten/visits')
+      .then(function(r){ return r.json(); })
+      .then(function(d){ showVisits(d.value); })
+      .catch(function(){});
+  }
+  function countVisit(){
+    if(window.sessionStorage && sessionStorage.getItem('sorry-counted')){ readVisits(); return; }
+    fetch('https://abacus.jasoncameron.dev/hit/sorry-kohl-ten/visits')
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        showVisits(d.value);
+        if(window.sessionStorage){ sessionStorage.setItem('sorry-counted','1'); }
+      })
+      .catch(function(){});
+  }
   function tryUnlock(){
     var val=inputs.map(function(i){return i.value;}).join('');
     if(val===CODE){
       gate.classList.add('gone');
       document.body.classList.remove('locked');
       window.scrollTo(0,0);
+      countVisit();
     } else {
       err.textContent='ya code glt ha';
       card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
